@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flipkartičky: IoT, Kybernetika a Řízení</title>
+    <!-- Tailwind CSS pro moderní a čistý vzhled -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons pro moderní ikony -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Styl pro 3D efekt otáčení kartičky */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .preserve-3d {
+            transform-style: preserve-3d;
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-300">
+
+    <div id="app" class="max-w-6xl mx-auto px-4 py-8">
+        <!-- Hlavička aplikace -->
+        <header class="flex flex-col md:flex-row justify-between items-center mb-8 border-b border-slate-200 dark:border-slate-800 pb-6 gap-4">
+            <div>
+                <h1 class="text-3xl font-extrabold text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
+                    <i data-lucide="brain-circuit" class="w-8 h-8"></i>
+                    IoT & Kybernetika
+                </h1>
+                <p class="text-slate-500 dark:text-slate-400 mt-1">Interaktivní flipkartičky pro snadné učení zkouškových okruhů</p>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <!-- Tlačítko pro tmavý režim -->
+                <button id="theme-toggle" class="p-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition" title="Přepnout režim">
+                    <i data-lucide="moon" class="w-5 h-5 block dark:hidden text-slate-600"></i>
+                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-amber-400"></i>
+                </button>
+                <!-- Statistiky pokroku -->
+                <div class="bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 px-4 py-2 rounded-lg text-sm font-semibold border border-indigo-100 dark:border-indigo-900/50">
+                    Naučeno: <span id="mastered-count">0</span> / <span id="total-count">33</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Ovládací panel (Filtry, Hledání, Režimy) -->
+        <section class="grid grid-cols-1 md:grid-cols-12 gap-4 mb-8">
+            <!-- Vyhledávání -->
+            <div class="relative md:col-span-5">
+                <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5"></i>
+                <input type="text" id="search-input" placeholder="Hledat v tématech a pojmech..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 transition">
+            </div>
+
+            <!-- Výběr filtru -->
+            <div class="md:col-span-4 flex gap-2">
+                <button id="filter-all" class="flex-1 py-2.5 px-3 rounded-xl text-sm font-medium bg-indigo-600 text-white shadow-sm transition">
+                    Všechny
+                </button>
+                <button id="filter-learning" class="flex-1 py-2.5 px-3 rounded-xl text-sm font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition">
+                    K učení
+                </button>
+                <button id="filter-mastered" class="flex-1 py-2.5 px-3 rounded-xl text-sm font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition">
+                    Naučené
+                </button>
+            </div>
+
+            <!-- Náhodná karta a reset -->
+            <div class="md:col-span-3 flex gap-2">
+                <button id="btn-random" class="flex-1 py-2.5 px-4 rounded-xl text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center gap-2 transition">
+                    <i data-lucide="shuffle" class="w-4 h-4"></i> Náhodná
+                </button>
+                <button id="btn-reset" class="py-2.5 px-4 rounded-xl text-sm font-medium border border-red-200 dark:border-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 transition" title="Resetovat pokrok">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- Hlavní zobrazení kartičky (Prezentační mód pro učení) -->
+        <main class="max-w-2xl mx-auto mb-10">
+            <!-- Navigace v kartách -->
+            <div class="flex justify-between items-center mb-4 text-sm text-slate-500 dark:text-slate-400 px-2">
+                <span id="card-index-indicator">Karta 1 z 33</span>
+                <span class="flex items-center gap-1"><i data-lucide="help-circle" class="w-4 h-4"></i> Klikni na kartu pro otočení</span>
+            </div>
+
+            <!-- 3D Karta Container -->
+            <div id="flashcard-container" class="perspective-1000 w-full h-[550px] cursor-pointer mb-6">
+                <div id="flashcard-inner" class="preserve-3d duration-500 w-full h-full relative">
+                    
+                    <!-- PŘEDNÍ STRANA KARTY -->
+                    <div class="backface-hidden w-full h-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-8 flex flex-col justify-between shadow-xl">
+                        <div class="flex justify-between items-start">
+                            <span id="card-id-front" class="text-xs font-bold tracking-wider uppercase text-indigo-500 bg-indigo-50 dark:bg-indigo-950/50 px-2.5 py-1 rounded-full">Okruh 1</span>
+                            <button id="btn-bookmark-front" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition" onclick="event.stopPropagation(); toggleMasteredCurrent();">
+                                <i data-lucide="check-circle-2" class="w-6 h-6 text-slate-300 dark:text-slate-600" id="bookmark-icon-front"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="my-auto text-center">
+                            <h2 id="card-title" class="text-2xl md:text-3xl font-extrabold text-slate-800 dark:text-white leading-snug">
+                                Trendy digitalizace a řízení, automatizace a sítě kolem nás
+                            </h2>
+                            <p class="text-sm text-slate-400 dark:text-slate-500 mt-4 uppercase tracking-widest font-semibold">Zobrazit odpověď</p>
+                        </div>
+
+                        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-100 dark:border-slate-700/50 pt-4">
+                            <span class="flex items-center gap-1"><i data-lucide="cpu" class="w-3.5 h-3.5"></i> IoT & Kybernetika</span>
+                            <span>Kliknutím otoč</span>
+                        </div>
+                    </div>
+
+                    <!-- ZADNÍ STRANA KARTY -->
+                    <div class="backface-hidden rotate-y-180 absolute top-0 left-0 w-full h-full bg-indigo-50/30 dark:bg-slate-850 border-2 border-indigo-500/30 dark:border-indigo-400/20 rounded-3xl p-6 flex flex-col justify-between shadow-xl overflow-hidden">
+                        <div class="flex justify-between items-start mb-2">
+                            <span id="card-id-back" class="text-xs font-bold tracking-wider uppercase text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/75 px-2.5 py-1 rounded-full">Okruh 1 - Detail</span>
+                            <button id="btn-bookmark-back" class="p-1.5 rounded-full hover:bg-slate-200 dark:hover:bg-indigo-900/30 transition" onclick="event.stopPropagation(); toggleMasteredCurrent();">
+                                <i data-lucide="check-circle-2" class="w-6 h-6 text-slate-300 dark:text-slate-600" id="bookmark-icon-back"></i>
+                            </button>
+                        </div>
+                        
+                        <!-- Obsah zadní strany (scrollovatelný v případě dlouhého textu) -->
+                        <div id="card-content" class="my-auto overflow-y-auto max-h-[400px] pr-2 text-slate-700 dark:text-slate-200 text-sm md:text-base leading-relaxed">
+                            <!-- Dynamicky vkládané odrážky z JS -->
+                        </div>
+
+                        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-indigo-100 dark:border-slate-800 pt-3 mt-2">
+                            <span class="text-indigo-600 dark:text-indigo-400 font-medium">Zadní strana</span>
+                            <span>Kliknutím otoč zpět</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Ovládací prvky pod kartou -->
+            <div class="flex justify-between items-center gap-4">
+                <button id="btn-prev" class="flex-1 py-3 px-5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center gap-2 font-medium shadow-sm active:scale-95 transition">
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i> Předchozí
+                </button>
+                
+                <button id="btn-master-action" class="py-3 px-6 rounded-2xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-900 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 flex items-center gap-2 font-semibold transition">
+                    <i data-lucide="check" class="w-5 h-5"></i> <span id="master-action-text">Označit jako umím</span>
+                </button>
+
+                <button id="btn-next" class="flex-1 py-3 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center gap-2 font-medium shadow-md active:scale-95 transition">
+                    Další <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </main>
+
+        <!-- Seznam všech otázek pro rychlý přehled -->
+        <section class="mt-12 bg-white dark:bg-slate-850 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <h3 class="text-lg font-bold mb-4 flex items-center gap-2">
+                <i data-lucide="list" class="w-5 h-5 text-indigo-500"></i>
+                Rychlý přehled všech 33 témat
+            </h3>
+            
+            <div id="quick-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[300px] overflow-y-auto pr-2">
+                <!-- Vloženo dynamicky pomocí JS -->
+            </div>
+        </section>
+    </div>
+
+    <!-- Modální okno pro gratulaci při dokončení všech karet -->
+    <div id="congrats-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden px-4">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-md w-full p-8 text-center shadow-2xl border border-slate-200 dark:border-slate-700 animate-in fade-in zoom-in-95 duration-200">
+            <div class="w-16 h-16 bg-emerald-100 dark:bg-emerald-950/50 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="trophy" class="w-8 h-8 text-emerald-600 dark:text-emerald-400"></i>
+            </div>
+            <h4 class="text-2xl font-black mb-2">Skvělá práce!</h4>
+            <p class="text-slate-500 dark:text-slate-400 mb-6">Úspěšně jsi prošel a označil jako naučené všech 33 zkušebních okruhů IoT a Kybernetiky.</p>
+            <button id="btn-modal-close" class="w-full py-3 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition">
+                Zpět na přehled
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Kompletní databáze témat a podkladů od uživatele (1 až 33 přesně podle textu)
+        const flashcardsData = [
+            {
+                id: 1,
+                title: "Trendy digitalizace a řízení, automatizace a sítě kolem nás",
+                bullets: [
+                    "Digitalizace znamená převod informací do digitální podoby, např. papírový formulář převedeme do systému.",
+                    "Díky tomu se data dají ukládat, sdílet, analyzovat a využívat pro řízení.",
+                    "Důležitým trendem je Internet věcí – IoT, kde jsou zařízení připojena do sítě a komunikují spolu.",
+                    "Příklady: chytrá domácnost, chytré hodinky, senzory ve výrobě, chytré měření energií.",
+                    "Základem jsou data – zařízení je sbírají, posílají a systém podle nich rozhoduje.",
+                    "Komunikace na internetu funguje hlavně přes rodinu protokolů TCP/IP.",
+                    "Důležité jsou také cloudové služby, které umožňují přístup k datům odkudkoliv.",
+                    "Umělá inteligence pomáhá data vyhodnocovat, například odhalí poruchu stroje dřív, než nastane.",
+                    "Praktický příklad: čidlo teploty ve skladu hlídá podmínky. Když teplota stoupne, systém pošle upozornění nebo automaticky zapne chlazení.",
+                    "Velké téma je také kybernetická bezpečnost, protože připojená zařízení mohou být cílem útoků."
+                ]
+            },
+            {
+                id: 2,
+                title: "Průmyslové revoluce z pohledu kybernetiky a řízení",
+                bullets: [
+                    "Průmyslové revoluce ukazují, jak se měnilo řízení výroby.",
+                    "1. průmyslová revoluce: konec 18. století, pára a mechanizace. Stroje nahradily ruční práci.",
+                    "Příklad: mechanický tkalcovský stav nebo parní stroj Jamese Watta.",
+                    "2. průmyslová revoluce: elektřina, montážní linky a masová výroba.",
+                    "Příklad: Henry Ford vyráběl auta na lince, Tomáš Baťa používal efektivní organizaci výroby.",
+                    "3. průmyslová revoluce: automatizace, elektronika, počítače a PLC.",
+                    "Příklad: výrobní linka řízená PLC, kde rameno samo přenáší součástky.",
+                    "4. průmyslová revoluce: Průmysl 4.0, internet, IoT, data, AI a dálkové řízení.",
+                    "Příklad: stroj si sám měří vibrace, odešle data do cloudu a systém předpoví poruchu.",
+                    "Z pohledu kybernetiky jde o stále větší využití zpětné vazby a automatického rozhodování."
+                ]
+            },
+            {
+                id: 3,
+                title: "Přehled problematiky IoT, kořeny IoT a další rozvoj",
+                bullets: [
+                    "IoT – Internet věcí znamená propojení fyzických objektů do internetu.",
+                    "Věci mohou být senzory, stroje, auta, domácí spotřebiče nebo RFID tagy.",
+                    "Kořeny IoT jsou v propojení RFID technologie a internetu.",
+                    "Dříve většinu dat do počítačů zadával člověk. IoT umožnilo, aby data sbírala zařízení sama.",
+                    "Příklad: skladový regál pozná pomocí RFID, že chybí zboží, a systém objedná doplnění.",
+                    "IoT potřebuje: sběr dat, uložení dat, analýzu, sdílení výsledků a bezpečnost.",
+                    "Základem IoT jsou data, často ve velkém množství – big data.",
+                    "Data sama o sobě nestačí, proto se používá analytika, která z nich udělá užitečné informace.",
+                    "Prakticky: senzor vlhkosti půdy zjistí sucho, systém vyhodnotí předpověď počasí a zapne zavlažování jen tam, kde je potřeba.",
+                    "Rozvoj IoT směřuje k AIoT, tedy spojení IoT a umělé inteligence.",
+                    `<div class="my-4 bg-white dark:bg-slate-800 p-2 rounded-xl border border-slate-200 dark:border-slate-700 flex justify-center">
+                        <img src="1.png" alt="Obrázek 1.png" class="max-w-full h-auto max-h-[250px] rounded-lg" onerror="this.onerror=null; this.src='https://placehold.co/450x350/e2e8f0/1e293b?text=1.png';">
+                    </div>`
+                ]
+            },
+            {
+                id: 4,
+                title: "Porovnání struktury IoT (4.PR) a struktury ASŘ (3.PR)",
+                bullets: [
+                    "ASŘ znamená automatizované systémy řízení, typické pro 3. průmyslovou revoluci.",
+                    "Jsou zaměřené hlavně na řízení výroby a technologických procesů.",
+                    "V ASŘ se používají PLC, senzory, akční členy, SCADA, MES a EIS systémy.",
+                    "IoT patří spíše k Průmyslu 4.0 a propojuje zařízení přes internet.",
+                    "Struktura IoT: senzory, akční členy, komunikační síť, edge/fog computing, cloud a aplikace.",
+                    "Rozdíl je v tom, že ASŘ bývá více lokální a uzavřené, zatímco IoT je propojené a datově orientované.",
+                    "Praktický příklad ASŘ: PLC řídí pásovou linku podle signálů ze senzorů.",
+                    "Praktický příklad IoT: stejná linka posílá data do cloudu, kde se sleduje výkon, spotřeba energie a poruchovost.",
+                    "IoT tedy doplňuje klasickou automatizaci o vzdálený dohled, analýzy a predikce.",
+                    `<div class="my-4 bg-white dark:bg-slate-800 p-2 rounded-xl border border-slate-200 dark:border-slate-700 flex justify-center">
+                        <img src="2.png" alt="Obrázek 2.png" class="max-w-full h-auto max-h-[250px] rounded-lg" onerror="this.onerror=null; this.src='https://placehold.co/500x280/e2e8f0/1e293b?text=2.png';">
+                    </div>`
+                ]
+            },
+            {
+                id: 5,
+                title: "Signály, jejich typy, vzorkování a kvantování",
+                bullets: [
+                    "Signál je fyzikální veličina závislá na čase, například teplota, tlak, zvuk nebo napětí.",
+                    "Signál může být spojitý, když existuje v každém okamžiku.",
+                    "Nebo diskrétní, když ho měříme jen v určitých časových okamžicích.",
+                    "Vzorkování znamená převod spojitého signálu na diskrétní v čase.",
+                    "Příklad: teploměr měří teplotu každou sekundu.",
+                    "Kvantování znamená zaokrouhlení hodnot signálu na určité úrovně.",
+                    "Příklad: skutečná teplota je 21,37 °C, ale systém uloží 21,4 °C.",
+                    "Při kvantování vzniká kvantizační chyba.",
+                    "Čím více bitů použijeme, tím jemnější rozlišení a menší chyba.",
+                    "Shannonův teorém říká, že vzorkovací frekvence mustí být větší než dvojnásobek nejvyšší frekvence signálu.",
+                    "Prakticky: u zvuku CD se používá 44,1 kHz, aby se dal kvalitně zaznamenat slyšitelný zvuk."
+                ]
+            },
+            {
+                id: 6,
+                title: "Senzory a senzorové klastry v IoT",
+                bullets: [
+                    "Senzor je zařízení, které měří fyzikální veličinu.",
+                    "Může měřit teplotu, tlak, vlhkost, světlo, pohyb, polohu nebo zvuk.",
+                    "V IoT senzor sbírá data a posílá je dál do systému.",
+                    "Příklad: senzor pohybu v chodbě rozsvítí světlo.",
+                    "Senzorový klastr je skupina více senzorů, které spolupracují.",
+                    "Příklad: ve skleníku je klastr senzorů teploty, vlhkosti půdy, světla a CO₂.",
+                    "Senzory mohou být pevné nebo mobilní, levné nebo přesné, servisovatelné nebo jednorázové.",
+                    "Důležitá je jejich spolehlivost, přesnost, bezpečnost a kalibrace.",
+                    "Některé senzory vykazují vlastní identitu, například RFID nebo sériové číslo.",
+                    "Praktický problém: když je senzor špatně umístěný, například teplotní čidlo na slunci, posílá zkreslená data."
+                ]
+            },
+            {
+                id: 7,
+                title: "IoT agregátory a „fog computing“",
+                bullets: [
+                    "Agregátor sbírá data z více senzorů a zpracovává je.",
+                    "Místo toho, aby se posílala všechna data samostatně, agregátor je spojí a odešle jen důležité informace.",
+                    "Příklad: v budově je 100 senzorů teploty, ale agregátor pošle jen průměrnou teplotu pro každé patro.",
+                    "Výhodou je menší datový provoz a rychlejší rozhodování.",
+                    "Nevýhodou může být ztráta detailních informací.",
+                    "Agregátor může používat váhy, tedy některým senzorům dát větší důležitost.",
+                    "Fog computing přesouvá výpočty blíž k místu, kde data vznikají.",
+                    "Prakticky: kamera v továrně vyhodnotí vadný výrobek přímo na místě a neposílá celé video do cloudu.",
+                    "Fog/edge computing se hodí tam, kde je nutná rychlá reakce, například autonomní auta, robotika nebo bezpečnostní systémy.",
+                    "Snižuje zatížení sítě a závislost na cloudu."
+                ]
+            },
+            {
+                id: 8,
+                title: "Komunikační kanály v IoT, funkce, standardy",
+                bullets: [
+                    "Komunikační kanál přenáší data mezi senzory, zařízeními, cloudem a aplikacemi.",
+                    "Může být drátový, například Ethernet, RS-485, 1-Wire nebo I2C.",
+                    "Nebo bezdrátový, například Wi-Fi, Bluetooth, Zigbee, Z-Wave, LoRaWAN, 4G/5G nebo satelit.",
+                    "Wi-Fi se hodí pro domácnosti a kanceláře.",
+                    "Bluetooth je na krátkou vzdálenost, například sluchátka nebo chytré hodinky.",
+                    "Zigbee a Z-Wave mají nízkou spotřebu a používají se v chytré domácnosti.",
+                    "LoRaWAN má dlouhý dosah a nízkou spotřebu, hodí se pro měření v terénu.",
+                    "Mobilní sítě se hodí pro auta, měření v dopravě nebo vzdálené objekty.",
+                    "Praktický příklad: vodoměr ve vesnici může posílat data přes LoRaWAN, protože nepotřebuje velkou rychlost.",
+                    "Důležitá je spolehlivost, zpoždění, bezpečnost a možnost výpadků.",
+                    "V průmyslu se často používá Modbus, kde master žádá slave zařízení o data."
+                ]
+            },
+            {
+                id: 9,
+                title: "IoT a eUtility, zpětná vazba a „Decision trigger“",
+                bullets: [
+                    "eUtility je externí nástroj, služba nebo zařízení zapojené do IoT systému.",
+                    "Může to být databáze, cloud, mobilní aplikace, server nebo i člověk.",
+                    "Dodává data, výpočetní výkon nebo spouští procesy.",
+                    "Decision trigger je spouštěč rozhodnutí.",
+                    "Funguje na principu: když nastane podmínka, provede se akce.",
+                    "Příklad: když teplota ve skladu překročí 8 °C, systém pošle alarm a zapne chlazení.",
+                    "Zpětná vazba znamená, že systém kontroluje výsledek své akce.",
+                    "Typický cyklus: měření → přenos dat → analýza → rozhodnutí → akce → kontrola.",
+                    "Praktický příklad: termostat změří teplotu, zapne topení a po chvíli zkontroluje, jestli se místnost ohřála.",
+                    "Díky zpětné vazbě jsou systémy adaptabilní a dokážou se přizpůsobit změnám."
+                ]
+            },
+            {
+                id: 10,
+                title: "Koncept IoT z pohledu vymezení OT a IT",
+                bullets: [
+                    "IoT se považuje za spojení dvou hlavních oblastí informačních technologií:",
+                    "<strong>Operativní technologie</strong><br>• Zaměřuje se na fyzické procesy a operace v průmyslovém a výrobním prostředí<br>• Zahrnuje řízení, senzory, řídící systémy a automatizační technologie -> řízení fyzických procesů a zařízení",
+                    "<strong>Informační technologie</strong><br>• Zabývá se sběrem, ukládáním, zpracováním a sdílením digitálních dat a informací<br>• Počítače, servery, síťová zařízení, sw, …",
+                    "OT poskytuje data a IT zajišťuje sběr, ukládání a zpracování dat",
+                    "IT analyzuje a rozhoduje, OT provede akci"
+                ]
+            },
+            {
+                id: 11,
+                title: "Výhody a nevýhody OPC UA a MQTT v IoT",
+                bullets: [
+                    "Oba dva jsou protokoly",
+                    "<strong>Open platform communications unified architecture</strong> – standard pro průmyslovou interoperabilitu (systémy a zařízení spolu mohou komunikovat)",
+                    "• Velmi univerzální; bezpečnost – šifrování dat; autentizace a autorizace; navržen pro robustní komunikaci; lze používat na všech operačních systémech; univerzální nastavení komunikace; modularita a rozšiřitelnost funkcí",
+                    "• Složitější (vyšší náklady na vývoj a údržbu); náročný na zdroje (výpočetní zdroje, paměť); nekompatibilita na starší zařízení – OPC DA",
+                    "<strong>MQ Telemetry transport</strong>",
+                    "• Jednoduchý a nenáročný protokol pro předání zpráv mezi klienty prostřednictvím centrálního bodu – brokeru; navrženo v IBM",
+                    "• Publisher/subscriber",
+                    "• Snadno implementovatelný i do zařízeními s „malými“ procesory; spolehlivé; škálovatelnost (rozšíření na více zařízení)",
+                    "• Nedostatečná interoperabilita (nejsou vždy ideální pro přímou integraci s průmyslovými protokoly); omezení v průmyslovém prostředí (bezpečnost a manipulace s komplexními daty)"
+                ]
+            },
+            {
+                id: 12,
+                title: "Průmyslový internet věcí IIoT (Industrial IoT)",
+                bullets: [
+                    "Podmnožina IoT -> zaměřuje se na propojení průmyslových zařízení a systémů pomocí senzorů, sw,… aby se zvýšila efektivita, produktivita a bezpečnost v průmyslu",
+                    "Big Data -> IIoT generuje obrovské množství dat, která jsou analyzována pomocí pokročilých algoritmů a nástrojů",
+                    "Využití prediktivní analýzy",
+                    "SCADA (supervisor control and data acquisition) -> sběr dat v reálném čase a řízení průmyslových procesů",
+                    "PLC – programovatelné logické kontrolery automatizují výrobní procesy a zajišťují přesné ovládání strojů",
+                    "Optimalizace využití energie",
+                    "Monitoring -> reakce na potenciální problémy",
+                    "Vzdálená správa a řízení",
+                    "Identifikace položek a komunikace",
+                    "Autonomní manipulace s materiály:<br>• Automaticky naváděná vozidla<br>• Automatizované skladovací a vychystávací systémy",
+                    "Příklady: Sledování a řízení výrobních linek (auta, potraviny), energetika"
+                ]
+            },
+            {
+                id: 13,
+                title: "Architektura IIoT – model IIRA a RRI&IoT",
+                bullets: [
+                    "Referenční architektonický model – standardizovaný rámec -> slouží jako vodítko pro návrh, implementaci a správu komplexních systémů",
+                    "Poskytuje společný jazyk, koncepty a struktury, které pomáhají různým zúčastněným stranám (vývojář, architekt, manažer) efektivně komunikovat a spolupracovat",
+                    "<strong>IIRA = Industrial Internet Reference Architecture</strong>",
+                    "• Cílem je poskytovat strukturovaný přístup k vývoji, implementaci a správě IIoT systémů",
+                    "• Pohledy: business (obchodní požadavky a cíle – snížit náklady,… ); usage (způsob, jakým budou uživatelé interagovat se systémem – scénáře); functional (funkční prvky a jejich interakce – data, analýzy); implementation (technologické aspekty, protokoly, komunikační standardy)",
+                    "• Vrstvy:<br>1. Control domain (řízení a operace v reálném čase)<br>2. Operations domain (řízení operací a rozhodování)<br>3. Information domain (sběr, ukládání a analýza dat)<br>4. Application domain (aplikace a služby poskytující funkce a hodnotu koncovým uživatelům)",
+                    "<strong>RRI = Resilient Reference Implementation</strong> – zaměřuje se na odolnost systémů a jejich schopnost adaptovat se na změny a obnovit se po narušení",
+                    "<strong>RRI&IoT</strong> – Spojuje prvky odolnosti s IoT:<br>• Odolnost (redundance, flexibilita a obnovitelnost)<br>• Integrace (zajištění hladké spolupráce mezi různými technologiemi a systémy)<br>• Bezpečnost a udržitelnost"
+                ]
+            },
+            {
+                id: 14,
+                title: "Model architektury I4.0 – RAMI4.0 a digitalizace",
+                bullets: [
+                    "<strong>RAMI 4.0 (Reference architectural model industrie 4.0)</strong>",
+                    "• Referenční architektonický model (z Německa)",
+                    "• 3D struktura",
+                    "• Hierarchické úrovně (layers):<br>1. Asset Layer: fyzická zařízení a stroje<br>2. Integration: integrace senzorů, akčních členů a dalších zařízení<br>3. Communication: komunikační protokoly a sítě<br>4. Information: zpracování a ukládání dat<br>5. Functional: funkční aplikace a služby<br>6. Business: podnikové procesy a obchodní modely",
+                    "• Životní cyklus: Fáze od vývoje, přes jeho výrobu, užívání, údržbu až po likvidaci",
+                    "• Komponenty a jejich integrace: Každá komponenta v průmyslovém systému je reprezentována jako „administration shell“, která obsahuje digitální dvojče fyzického zařízení"
+                ]
+            },
+            {
+                id: 15,
+                title: "Logistika věcí (supply chain), automatická identifikace (AutoID)",
+                bullets: [
+                    "<strong>Logistika věcí:</strong>",
+                    "• Identifikace potřeb zákazníků a stanovení plánu pro dodání produktů",
+                    "• Optimální trasy, časy dodání, množství zboží",
+                    "• Správa skladů, uspořádání skladu",
+                    "• Organizace distribučních center",
+                    "• Sledování pohybu zboží",
+                    "<strong>AutoID:</strong>",
+                    "• Čárové kódy, QR kódy, RFID, GPS",
+                    "• Zlepšení sledovatelnosti zboží a zásob",
+                    "• Snížení chyb při ruční identifikaci",
+                    "• Zvýšení rychlosti a efektivity logistických procesů",
+                    "• Možnost automatického sběru dat pro analytiku a rozhodování"
+                ]
+            },
+            {
+                id: 16,
+                title: "Značení věcí, čárové kódy, QR kódy, GS1",
+                bullets: [
+                    "<strong>Čárový kód</strong> – sekvence čar a mezer s definovanou šířkou",
+                    "• Čtečky (jednorozměrné kódy)",
+                    "• Skenery (jedno i dvourozměrné kódy)",
+                    "• Patent 1952",
+                    "• EAN-8/13 = European Article Number (systémová číslice, identifikace země (ČR: 859), kód výrobce a výrobku, kontrolní číslice)",
+                    "<strong>2D kód</strong> – vzory čtverců, bodů,.. pro zakódování dat",
+                    "• Zakódování na základě horizontálního i vertikálního vzoru",
+                    "• Alfanumerické info, ale i obrázky, www, hlasové a jiné typy bin. dat",
+                    "• QR kód – písmena, čísla nebo japonské znaky (Vrstvy – geometrická, informační, aplikační)",
+                    "• Alfanumerický kód",
+                    "<strong>GS1</strong> – nezisková organizace – spravuje globální standardy pro obchodní komunikaci (spravují čárový kód)"
+                ]
+            },
+            {
+                id: 17,
+                title: "Typy elektromagnetického záření, frekvenční pásma používaná v AutoID",
+                bullets: [
+                    "<strong>RFID:</strong>",
+                    "• Typ elmag záření: RF záření",
+                    "• Frekvenční pásma:<br>1. Nízkofrekvenční (LF): 125-134 kHz<br>2. Vysokofrekvenční (HF): 13.56 MHz<br>3. Ultra vysokofrekvenční (UHF): 850-950 MHz",
+                    "<strong>Čárové kódy a QR kódy:</strong>",
+                    "• Typ elmag: viditelné světlo",
+                    "• Optické rozhraní pro vizuální identifikaci; optické čtečky",
+                    "<strong>GPS:</strong>",
+                    "• Typ elmag: satelitní signály",
+                    "• Frekvenční pásma: L pásmo (1.1-1.6 GHz) a S pásmo (1.5-1.6 GHz)"
+                ]
+            },
+            {
+                id: 18,
+                title: "Materiály a rušivé zdroje z pohledu šíření el-mag. signálů",
+                bullets: [
+                    "<strong>Kovy:</strong> Blokování nebo odraz elmag signálu",
+                    "<strong>Voda:</strong> Může absorbovat signály, zejména ve vyšších frekvencích",
+                    "<strong>Beton a zdivo:</strong> Oslabit nebo ztlumit signály při průchodu -> vliv na dosah bezdrátových komunikačních sítí",
+                    "<strong>Dřevo a plast:</strong> Neovlivňují signály",
+                    "<strong>Rušivé zdroje:</strong>",
+                    "• Elektrická zařízení (elektromotory, vysokofrekvenční zdroje a elektrické vedení) -> mohou generovat rušení, které může ovlivnit signál",
+                    "• Elektromagnetické pole (vysokonapěťové vedení) -> může ovlivnit chování signálů (problém: senzor blízko energetické struktury)",
+                    "• Elektromagnetické rušení z jiných zařízení (mikrovlnky, bezdrátové sítě, mobily) -> v blízkosti mohou být potřeba ochranná opatření pro minimalizaci rušení",
+                    "Rádiové vlny mohou být pozměněny materiály, kterými procházejí:",
+                    "• RF zářiče – materiály, kterými když projde radiová vlna dané frekvence, tak neztratí energii",
+                    "• RF neprůhledné – materiály, které odrážejí, blokují nebo mění vlastnosti rádiové vlny",
+                    "• RF absorbenty – materiály, kterými při průchodu ztrácí radiová vlna podstatnou část své energie",
+                    "Materiál, který je na dané frekvenci RF neprůhledný, může být na určité jiné frekvenci RF zářičem"
+                ]
+            },
+            {
+                id: 19,
+                title: "Struktura a komponenty RFID systému",
+                bullets: [
+                    "<strong>RFID = radio frekvenční identifikace:</strong>",
+                    "• Bezkontaktní automatická identifikace sloužící k přenosu a ukládání dat pomocí elektromagnetických vln (ty jsou vytvářeny pohybujícími se elektrony a skládají se z oscilujícího elektrického a magnetického pole)",
+                    "• Funguje na principu radaru (radio detection and ranging) – elektronické zařízení určené k identifikaci, zaměření a určení vzdálenosti objektů pomocí velmi krátkých elmag. vln",
+                    "• Od r. 1935",
+                    "<strong>Komponenty:</strong>",
+                    "• Tag (transpondér) – označuje objekt a uchovává data",
+                    "• Čtečka – čte data z tagu; zapisuje do něj; dodává energii pasivním tagům; přenáší data z a do informačního systému; rozhraní (USB, ethernet, RS232,…)",
+                    "• Anténa",
+                    "• Ovládací systém (controller)",
+                    "• Čidla, pohony, signalizace",
+                    "• Výpočetní technika a software",
+                    "• Komunikační infrastruktura"
+                ]
+            },
+            {
+                id: 20,
+                title: "Aktivní a pasivní tagy, transpondéry",
+                bullets: [
+                    "Transpondér = zařízení, které přijímá signál and vysílá odpověď (takže tagy jsou typem transpondérů)",
+                    "<strong>Tag:</strong> označuje objekt, uchovává data, komunikuje se čtečkou",
+                    "<strong>Pasivní tag:</strong> nevyžaduje vlastní napájení -> zisk energie z radiového signálu vysílaného čtečkou; menší dosah; levnější",
+                    "<strong>Aktivní tag:</strong> má vlastní napájení; může aktivně vysílat signály; větší dosah; dražší",
+                    "<strong>Komunikace mezi tagem a čtečkou:</strong>",
+                    "• <strong>Typ vysílač:</strong> pouze aktivní tagy; tag vysílá info do svého okolí v předem stanovených intervalech; tag začíná komunikaci jako první",
+                    "• <strong>Typ transpondér:</strong> komunikace náleží speciálním tagům -> transpondérům. Tagy přejdou do režimu spánku nebo do nečinnosti ve chvíli, kdy není žádný požadavek čtečky. V tomto stavu může transpondér opakovaně, ve stanovených intervalech, vysídat kontrolující zprávu do svého okolí (zda v okolí není čtečka) -> jakmile čtečka obdrží takovou zprávu s dotazem -> může nařídit tagu, aby se probudil nebo ukončil stav nečinnosti a začal fungovat znovu jako vysílač. Data z tagu jsou zasílána pouze, když si o ně čtečka zažádá"
+                ]
+            },
+            {
+                id: 21,
+                title: "Principy komunikace FFC a NFC",
+                bullets: [
+                    "<strong>Komunikace mezi tagem a čtečkou:</strong>",
+                    "• Induktivní metoda -> blízké pole (oblast mezi anténou a jednou vlnovou délkou RF vlny)",
+                    "• Odrazová metoda -> vzdálené pole (oblast dále, než je jedna vlnová délka)",
+                    "<strong>NFC blízké pole:</strong>",
+                    "• Když se dvě zařízení přiblíží, tak se vytvoří pole -> přenos dat",
+                    "• Princip transformátoru – mezi primární a sekundární cívkou dochází vlivem elmag pole primární cívky k indukci elektrické energie na cívce sekundární",
+                    "<strong>FFC vzdálené pole:</strong>",
+                    "• Použití elmag vln ke komunikaci (např. Wifi 2.4 GHz)",
+                    "• Jako radar – vysleš energii z antény, ta dopadne na tag (ten se nabije) -> informace z tagu se pošle ke čtecímu zařízení, které naslouchá (energie se označuje jako zpětný rozptyl)"
+                ]
+            },
+            {
+                id: 22,
+                title: "EPC, standardy a systémy AutoID, EPCIS",
+                bullets: [
+                    "<strong>EPC = electronic product code:</strong>",
+                    "• Jedinečný kód, který identifikuje konkrétní položku v dodavatelském řetězci",
+                    "• Poskytuje detailnější informace o produktech než čárový kód",
+                    "• Je kódován na RFID tagu (UHF)",
+                    "• Pomáhá sledovat a řídit položky v dodavatelském řetězci, zlepšuje sledovatelnost, přesnost zásob a efektivitu logistiky",
+                    "<strong>Standardy AutoID:</strong>",
+                    "• ISO (International Organization for Standardization): 17364 (požadavky na RFID pro sledování položek), 18000 (protokoly pro komunikaci RFID v různých frekvenčních pásmech)",
+                    "• GS1 standardy: EPCglobal (globální standardy pro EPC a RFID technologie pro sjednocení kódování a používání), Barcodes (pro čárové kódy)",
+                    "<strong>Systémy AutoID:</strong> RFID, čárové kódy, QR kódy",
+                    "<strong>EPCIS = EPC information services:</strong>",
+                    "• Umožňuje výměnu informací o pohybu a stavu objektů označených EPC v celém dodavatelském řetězci",
+                    "• Funkce: Zachycení událostí (výroba, přeprava, skladování a prodej), sledování a vysledování, integrace dat (sdílení mezi různými partnery)",
+                    "• ALE = application level event: koncept v RFID a AutoID -> zpracování a filtrování událostí na úrovni aplikace, umožňuje aplikacím získávat data z RFID čteček, agregace dat"
+                ]
+            },
+            {
+                id: 23,
+                title: "IoT v Smart City a eHealth",
+                bullets: [
+                    "<strong>Smart City:</strong>",
+                    "• Monitoring životního prostředí",
+                    "• Dopravní tok -> řízení křižovatek",
+                    "• Efektivní využívání energie -> osvětlení ulic, budov, …",
+                    "• Veřejná bezpečnost: mimořádné události",
+                    "<strong>eHealth:</strong>",
+                    "• Pacienti: nositelná zařízení a senzory -> sledování vitálních znaků",
+                    "• Telemedicína: vzdálená diagnostika; online sledování pacientů",
+                    "• Správa léků -> automatické dávkování léků"
+                ]
+            },
+            {
+                id: 24,
+                title: "Aplikace IoT v Car sharing a Smart grid",
+                bullets: [
+                    "<strong>Car sharing:</strong>",
+                    "• Senzory ve vozidlech -> data o poloze, stavu vozidla, jízdní chování",
+                    "• Rezervace a navigace (k nejbližším autům)",
+                    "• Sledování stavu kvůli bezpečnosti",
+                    "• Platby a fakturace",
+                    "<strong>Smart grid (inteligentní síť):</strong>",
+                    "• Monitoring a řízení sítě – stav a vytížení sítě -> řízení dodávky energie a minimalizace výpadků",
+                    "• Využití solárních panelů, větrných elektráren, …",
+                    "• Měřící zařízení -> pro fakturaci"
+                ]
+            },
+            {
+                id: 25,
+                title: "EMC – elektromagnetická kompatibilita (slučitelnost), odolnost a rušivé zdroje",
+                bullets: [
+                    "Schopnost zařízení, systému nebo přístroje vykazovat správnou činnost i v prostředí, kde působí jiné zdroje elektromagnetických signálů + naopak nepřípustně neovlivňovat své okolí",
+                    "Emise (vyzařování) a imunita (odolnost)",
+                    "<strong>Odolnost:</strong>",
+                    "• Schopnost zařízení odolat určitému množství elmag rušení bez degradace výkonu nebo selhání",
+                    "• Faktory: použití správného návrhu obvodů a uspořádání součástek; použití kovových krytů/stínících technik k ochraně citlivých komponent; použití filtrů k potlačení nežádoucího rušení na napájecích a signálních vedeních",
+                    "<strong>Rušivé zdroje:</strong>",
+                    "• Zdroje elmag rušení, které mohou ovlivnit výkon elektronických zařízení",
+                    "• Přirozené zdroje (bouřky, sluneční erupce)",
+                    "• Umělé zdroje (motory, vysílače, mobilní telefony, wifi routery, mikrovlnky, vysokonapěťová vedení, výrobní stroje, svářecí zařízení)",
+                    "• Typy umělého rušení:<br>1. Šum: rušivé signály ovlivňující především tvar signálu; periodický charakter<br>2. Impulzy: rušivé signály impulzního charakteru s velkým poměrem velikosti impulzů k době jejich trvání<br>3. Přechodné jevy: náhodné jednorázové rušení signálu s dobou trvání od několika ms do sekund; vznik – náhlé změny v energetické síti – zapínání a vypínání spotřebičů velkých výkonů<br>4. Úzkopásmové rušení – „užitečné signály“ rozhlasových a televizních vysílačů<br>5. Širokopásmové rušení – průmyslové rušivé signály; přírodní rušení",
+                    "Existují mezinárodní normy (IEC)",
+                    "<strong>EMC biologických systémů – životní prostředí, my:</strong>",
+                    "• Každý živočich reaguje jinak",
+                    "• Nařízení vlády z 2008 o ochraně zdraví před neionizujícím zářením – požadavky pro práci a pobyt osob v elektromagnetickém poli v kmitočtovém rozsahu 0 Hz až 300 GHz",
+                    "• SAR: specific absorption rate – měrný pohlcený výkon (W/kg)",
+                    "• Planární integrované antény – na zadní straně krytu telefonu",
+                    "<strong>EMC technických systémů:</strong>",
+                    "• EMI (interference – rušení)",
+                    "• EMS (susceptibilita – odolnost)",
+                    "• Směrnice 2004 – požadavky EMC pro uvedení přístroje na trh",
+                    "Kmitočtové pásmo: rozsah, ve kterém zářivka produkuje rušení v pásmu",
+                    "Po vedení prostorem = jak prostřednictvím elektrických vodičů, tak i vzduchem (i přes elektrické obvody, do kterých je zářivka zapojena, tak i v okolním prostoru)"
+                ]
+            },
+            {
+                id: 26,
+                title: "Rozpětí EMC, meze rušení a vyzařování",
+                bullets: [
+                    "<strong>Rozpětí:</strong> rozsah frekvencí, ve kterých je potřeba zajistit elmag kompatibilitu (od cca kHz do GHz)",
+                    "<strong>Meze rušení (emisní limity):</strong> maximální povolené úrovně elmag rušení, které mohou zařízení vyzařovat (normy – CISPR, CE)",
+                    "<strong>Vyzařování:</strong>",
+                    "• Úmyslné – vysílače (Wifi, mobily)",
+                    "• Neúmyslné – vedlejší produkt činnosti (rušení z motorů, digitálních obvodů)",
+                    "<strong>Úroveň vyzařování</strong> = rušení vyzařované konkrétním spotřebičem či zařízením, měřené v dBm v závislosti na kmitočtu",
+                    "<strong>Mez vyzařování</strong> = předepsaná maximální úroveň vyzařování",
+                    "<strong>Úroveň odolnosti</strong> = maximální úroveň rušení působícího na dané zařízení, při němž je ještě zachována požadovaná kvalita provozu",
+                    "<strong>Mez odolnosti</strong> = nejnižší normou předepsaná úroveň odolnosti",
+                    "<strong>Rozpětí EMC</strong> = rozdíl meze odolnosti a meze vyzařování"
+                ]
+            },
+            {
+                id: 27,
+                title: "Vlivy prostředí na útlum el-mag. signálu, význam jednotek dB, dBm, dBi",
+                bullets: [
+                    "<strong>Útlum</strong> = snížení intenzity",
+                    "<strong>Hlavní vlivy:</strong> Absorpce, odrazy, difrakce (ohyb kolem překážek), rozptyl (lesy), atmosférické podmínky (déšť, mlha, sníh)",
+                    "<strong>dB (decibel):</strong>",
+                    "• Vyjadřuje poměr mezi 2 hodnotami výkonu nebo intenzity (útlum nebo zesílení signálu)",
+                    "• dB = 10 * log(P2/P1)",
+                    "• Pokud je výkon signálu 10x větší než referenční výkon -> 10 dB",
+                    "<strong>dBm (decibel-milliwat):</strong>",
+                    "• Měření absolutního výkonu v miliwattech (mW) vyjádřená v dB (např. výkon vysílače)",
+                    "• dBm = 10 * log10 (P/1mW) [kde P = výkon v mW]",
+                    "• Výkon signálu 1 mW -> 0 dBm",
+                    "<strong>dBi (decibel-izotropický):</strong>",
+                    "• Jednotka zisku antény vyjádřená v decibelech ve srovnání s hypotetickou izotropickou anténou (vyzařuje signál rovnoměrně ve všech směrech)",
+                    "• Vyšší hodnoty dBi znamenají, že anténa koncentruje signál více v určitých směrech, což zvyšuje efektivitu ve směru zisku",
+                    "• Pokud má anténa zisk 5 dBi -> síla antény je o 5 dB vyšší, než kdyby byla při použití izotropního zářiče"
+                ]
+            },
+            {
+                id: 28,
+                title: "Kyberneticko-fyzikální systémy (CPS) a principy kolaborace",
+                bullets: [
+                    "Integrované sítě fyzických a kybernetických prvků, které spolu komunikují a spolupracují za účelem provádění komplexních úkolů a optimalizace procesů",
+                    "Fyzické prvky: zařízení, stroje, senzory (interakce s fyzickým světem)",
+                    "Kybernetické prvky: sw, datové analýzy, algoritmy a komunikační technologie (zpracování dat z fyzických prvků – blízko reálného času)",
+                    "AI, strojové učení",
+                    "Síťová infrastruktura, protokoly",
+                    "<strong>Kolaborativní robotika MAS:</strong>",
+                    "• MAS = teoretické postupy a nástroje pro studium chování skupin agentů/robotů",
+                    "• Skupina robotů CPSs:<br>1. Distribuované vnímání, cílově orientované rozhodování a akční působení<br>2. Efektivní prostorové rozložení úlohy<br>3. Kooperace a koordinace ve skupině robotů -> komunikace<br>4. Smíšené týmy – roboti a lidé – coboti (kolaborativní robot – pracuje s lidmi) – přechod k Industry 4.0",
+                    "<strong>Podmínky kolaborace:</strong> Vědomé sdílení společných cílů, flexibilita, komunikace, delegace úloh, sdílení znalostí o okolí",
+                    "<strong>Úrovně řešení problémů:</strong>",
+                    "• Strategická – výběr cílů na základě strategických plánů, práce s abstraktními pojmy a znalostmi, symbolické uvažování",
+                    "• Taktická – příprava konkrétních plánů dílčích operací na základě globální strategie",
+                    "• Akční - řízení motorických aktivit, vlastní pohyby a fyzické zásahy do prostředí, vyhýbání se překážkám",
+                    "<strong>Robot – autonomní kooperující subsystém:</strong>",
+                    "• Samostatně získává info z prostředí",
+                    "• Vytváří posloupnost akcí -> plán",
+                    "• Snaží se splnit plán nejlepším možným způsobem",
+                    "<strong>Koncept SPA:</strong> sense – plan – act",
+                    "• Vytváření plánů na základě interpretace senzorických informací",
+                    "• Senzory -> modelování světa -> plánování akcí -> vytváření strategií akcí-> vykonávání akcí (aktuátory)",
+                    "Paralelismus (zkrácení doby řešení úlohy); robustnost (převzetí funkce robotu jiným při jeho selhání); cena (využití většího množství jednodušších robotů); škálovatelnost (reakce na změnu parametrů úlohy – rozšíření týmu); rekonfigurace (možnost dynamické změny úlohy jednotlivých robotů)"
+                ]
+            },
+            {
+                id: 29,
+                title: "Agent a multiagentní systémy, autonomní systémy",
+                bullets: [
+                    "<strong>Agent</strong> = ten, kdo jedná v zájmu klienta",
+                    "• Umělý agent -> člověkem vytvořené dílo; samostatná jednotka situovaná v prostředí; program + architektura",
+                    "<strong>Agentní systém</strong> = agent + prostředí",
+                    "• Spojité/diskrétní – umělí agenti vnímají prostředí jako diskrétní",
+                    "• Přístupné/nepřístupné – vnímání části/celého prostředí",
+                    "• Statické/dynamické",
+                    "• Deterministické/nedeterministické – v deter. prostředí je jeho následující stav dán aktuálním stavem",
+                    "• Epizodní/neepizodní – epizody rozdělují běh systému na na sobě nezávislé části",
+                    "• Strategické (MAS) – více agentů jedná v prostředí současně",
+                    "• Jeho chování (realizace) řízeno programem (na nějaké architektuře)",
+                    "<strong>Inteligentní agent:</strong> Autonomní (plná kontrola nad svým jednáním), reaktivní (schopen adekvátně a pohotově reagovat na změny prostředí), proaktivní (ujímá se iniciativy a sám ovlivňuje prostředí), sociální schopnost (dokáže jednat ve skupině agentů)",
+                    "<strong>Reaktivní agenti:</strong> Nepotřebuje uchovávat model okolního světa; má reagovat podle aktuálního stavu světa. Senzory a efektory bývají těsně vázány, často jen přes pevně zabudovanou hradlovou logiku",
+                    "<strong>Racionální agent:</strong> Pokud má agent znalost, že některá z akcí, kterou je schopen vykonat, povede k cíli, potom ji vykoná",
+                    "Teoretické usuzování – co je a co není pravda",
+                    "<strong>Praktické usuzování:</strong>",
+                    "• Co se má udělat, aby se něco stalo pravdou",
+                    "• Zvažování – zvolení cíle -> výsledkem je záměr",
+                    "• Plánování – sestavení plánu -> může dosáhnout záměru",
+                    "<strong>Holon:</strong> Entita, která má dvojitou přirozenost – je samostatným celkem a zároveň částí většího systému"
+                ]
+            },
+            {
+                id: 30,
+                title: "Umělá inteligence a její aplikace kolem nás",
+                bullets: [
+                    "<strong>AI</strong> = oblast informatiky zaměřená na vytváření systémů schopných provádět úkoly, které by normálně vyžadovaly lidskou inteligenci",
+                    "„Věda o přetváření strojů nebo systémů, které budou při řešení určitého úkolu užívat suché postupy, které, kdyby je užil člověk, bychom považovali za projev jeho inteligence.“",
+                    "<strong>Přístupy:</strong>",
+                    "• Anatomický – funkční model nástroje – např. mozku; napodobení struktury – neurony, sítě",
+                    "• Syntetický – modelování postupů myšlení; práce se symboly, abstraktními pojmy",
+                    "Rozvoj od 50. let",
+                    "<strong>Aplikace:</strong>",
+                    "• Chytří asistenti: Alexa, Siri (rozpoznávání hlasu, odpovědi na dotazy,…)",
+                    "• Autonomní vozidla",
+                    "• Průmysloví roboti",
+                    "• Bezpečnostní systémy: Rozpoznávání obličejů",
+                    "• Kolaborativní robotika MAS"
+                ]
+            },
+            {
+                id: 31,
+                title: "Expertní systémy a neuronové sítě (induktivní učení) v IoT",
+                bullets: [
+                    "<strong>Expertní systémy</strong> = systémy, které napodobují rozhodovací schopnosti lidských odborníků",
+                    "Používají pravidla a znalostní báze pro řešení problémů",
+                    "<strong>Neuronové sítě</strong> = Modely inspirované biologickými neurony, které se učí ze vzorových dat pomocí induktivního učení (trénink na základě příkladů)",
+                    "<strong>Příklady:</strong>",
+                    "• Rozpoznávání neobvyklých vzorců v datech senzorů",
+                    "• Rozpoznávání objektů a analýza obrazů z bezpečnostních kamer"
+                ]
+            },
+            {
+                id: 32,
+                title: "Aplikace prvků umělé inteligence, umělý život, AIoT",
+                bullets: [
+                    "<strong>AIoT = artificial intelligence of things</strong>",
+                    "• Integrace AI do IoT zařízení pro zvýšení jejich inteligence a autonomnosti",
+                    "• Chytré domácnosti, průmyslová automatizace",
+                    "<strong>A-Life = umělý život</strong>",
+                    "• Studuje a simuluje vlastnosti života pomocí počítačových modelů, robotiky a biochemie",
+                    "<strong>Celulární automaty</strong>",
+                    "• Matematické modely složené z mřížky buněk, kde každá buňka může být v jednom z několika konečných stavů",
+                    "• Stav každé buňky se mění v diskrétních časových krocích podle pevně daných pravidel, které závisí na stavu samotné buňky a stavu jejích sousedů",
+                    "• Jednoduché systémy, složité chování",
+                    "• Modelování systému „od spodu“ – individua, lokální interakce",
+                    "<strong>Agent based modeling (ABM)</strong> – modelování založené na agentech"
+                ]
+            },
+            {
+                id: 33,
+                title: "Chytrá farma a zemědělství",
+                bullets: [
+                    "<strong>Příklady aplikace IIoT</strong>",
+                    "• Průzkumné drony – létají nad polem, mapují úrodu, plevel -> přesnější postřik, hlídání dravců (lišek), možná i sázení sazenic?",
+                    "• Agriboti – plejí, hnojí, sklízí – díky přesnosti snižují náklady např. na hnojiva, dojící roboti",
+                    "• Farmářská data – data ze senzorů (do cloudu), šetří čas při rozhodování nebo při „papírování“ (dotace, kontroly, ...)",
+                    "• „Textující“ krávy – senzory na těle upozorní např. zvýšenou teplotu (mohou být nemocné) + lokace (jestli neutekly a případně kam)",
+                    "• Chytré traktory – řízení pomocí GPS – optimální trasy (šetří palivo)",
+                    "• GPS F10 – chytré „obojky“ např. pro krávy – v aplikaci se nastaví plocha (virtuální ohradník) + posílá data o krávě",
+                    "• Data z dronů, satelitů",
+                    "<strong>Shromažďovat informace a jednat (cíl IoT) – příklad v zemědělství</strong>",
+                    "• Senzory – např. info o půdní vlhkosti -> automaticky zapnout/vypnout zavlažování na základě dat",
+                    "• Zavlažovací systém obdrží informace o počasí – predikce",
+                    "• Komplexní zpracování informací – Big Data (shromáždí data ze senzorů a předpovědi počasí) + data ze satelitu -> využití algoritmů AI -> smart farma"
+                ]
+            }
+        ];
+
+        // Stav aplikace
+        let currentCardIndex = 0;
+        let masteredCards = JSON.parse(localStorage.getItem('masteredCards_iot')) || [];
+        let currentFilter = 'all'; // 'all', 'learning', 'mastered'
+        let searchQuery = '';
+        let filteredCards = [...flashcardsData];
+
+        // DOM Elementy
+        const flashcardContainer = document.getElementById('flashcard-container');
+        const flashcardInner = document.getElementById('flashcard-inner');
+        const cardTitle = document.getElementById('card-title');
+        const cardContent = document.getElementById('card-content');
+        const cardIdFront = document.getElementById('card-id-front');
+        const cardIdBack = document.getElementById('card-id-back');
+        const cardIndexIndicator = document.getElementById('card-index-indicator');
+        
+        const btnPrev = document.getElementById('btn-prev');
+        const btnNext = document.getElementById('btn-next');
+        const btnRandom = document.getElementById('btn-random');
+        const btnReset = document.getElementById('btn-reset');
+        const btnMasterAction = document.getElementById('btn-master-action');
+        const masterActionText = document.getElementById('master-action-text');
+        
+        const searchInput = document.getElementById('search-input');
+        const filterAll = document.getElementById('filter-all');
+        const filterLearning = document.getElementById('filter-learning');
+        const filterMastered = document.getElementById('filter-mastered');
+        
+        const masteredCountEl = document.getElementById('mastered-count');
+        const totalCountEl = document.getElementById('total-count');
+        const quickList = document.getElementById('quick-list');
+        const themeToggle = document.getElementById('theme-toggle');
+        
+        const congratsModal = document.getElementById('congrats-modal');
+        const btnModalClose = document.getElementById('btn-modal-close');
+
+        // Inicializace aplikace
+        function init() {
+            // Načtení ikon Lucide
+            lucide.createIcons();
+            
+            // Nastavení tmavého motivu podle preferencí systému nebo minulé volby
+            if (localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+
+            updateFiltersAndCards();
+            renderQuickList();
+            updateStats();
+            
+            // Event Listeners
+            flashcardContainer.addEventListener('click', toggleFlip);
+            btnPrev.addEventListener('click', showPrevCard);
+            btnNext.addEventListener('click', showNextCard);
+            btnRandom.addEventListener('click', showRandomCard);
+            btnReset.addEventListener('click', resetProgress);
+            btnMasterAction.addEventListener('click', toggleMasteredCurrent);
+            
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value.toLowerCase();
+                updateFiltersAndCards();
+            });
+
+            filterAll.addEventListener('click', () => setFilter('all'));
+            filterLearning.addEventListener('click', () => setFilter('learning'));
+            filterMastered.addEventListener('click', () => setFilter('mastered'));
+
+            themeToggle.addEventListener('click', toggleTheme);
+            btnModalClose.addEventListener('click', () => congratsModal.classList.add('hidden'));
+
+            // Klávesové zkratky pro efektivní učení
+            document.addEventListener('keydown', (e) => {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    toggleFlip();
+                } else if (e.code === 'ArrowLeft') {
+                    showPrevCard();
+                } else if (e.code === 'ArrowRight') {
+                    showNextCard();
+                } else if (e.code === 'KeyM') {
+                    toggleMasteredCurrent();
+                }
+            });
+
+            // Podpora gest swipování na mobilech
+            let touchStartX = 0;
+            let touchEndX = 0;
+            flashcardContainer.addEventListener('touchstart', e => {
+                touchStartX = e.changedTouches[0].screenX;
+            }, false);
+            flashcardContainer.addEventListener('touchend', e => {
+                touchEndX = e.changedTouches[0].screenX;
+                handleSwipe();
+            }, false);
+
+            function handleSwipe() {
+                if (touchEndX < touchStartX - 50) {
+                    showNextCard(); // Swipe vlevo -> další karta
+                }
+                if (touchEndX > touchStartX + 50) {
+                    showPrevCard(); // Swipe vpravo -> předchozí karta
+                }
+            }
+        }
+
+        // Přepínání tmavého motivu
+        function toggleTheme() {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        // Otočení karty
+        function toggleFlip() {
+            flashcardInner.classList.toggle('rotate-y-180');
+        }
+
+        // Ujistí se, že karta je otočená přední stranou nahoru
+        function resetFlip() {
+            flashcardInner.classList.remove('rotate-y-180');
+        }
+
+        // Aktualizuje výběr karet podle vyhledávání a filtrů
+        function updateFiltersAndCards() {
+            filteredCards = flashcardsData.filter(card => {
+                const matchesSearch = card.title.toLowerCase().includes(searchQuery) || 
+                                     card.bullets.some(b => b.toLowerCase().includes(searchQuery));
+                
+                const isMastered = masteredCards.includes(card.id);
+                
+                if (currentFilter === 'learning') {
+                    return matchesSearch && !isMastered;
+                } else if (currentFilter === 'mastered') {
+                    return matchesSearch && isMastered;
+                }
+                return matchesSearch; // 'all'
+            });
+
+            if (filteredCards.length > 0) {
+                // Oprava indexu, pokud by byl mimo rozsah
+                if (currentCardIndex >= filteredCards.length) {
+                    currentCardIndex = 0;
+                }
+                renderCard();
+            } else {
+                renderEmptyState();
+            }
+            
+            updateStats();
+            renderQuickList();
+        }
+
+        // Nastavení aktivního filtru
+        function setFilter(filterType) {
+            currentFilter = filterType;
+            
+            // Styl tlačítek
+            [filterAll, filterLearning, filterMastered].forEach(btn => {
+                btn.className = "flex-1 py-2.5 px-3 rounded-xl text-sm font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition";
+            });
+
+            if (filterType === 'all') {
+                filterAll.className = "flex-1 py-2.5 px-3 rounded-xl text-sm font-medium bg-indigo-600 text-white shadow-sm transition";
+            } else if (filterType === 'learning') {
+                filterLearning.className = "flex-1 py-2.5 px-3 rounded-xl text-sm font-medium bg-indigo-600 text-white shadow-sm transition";
+            } else if (filterType === 'mastered') {
+                filterMastered.className = "flex-1 py-2.5 px-3 rounded-xl text-sm font-medium bg-indigo-600 text-white shadow-sm transition";
+            }
+
+            currentCardIndex = 0;
+            updateFiltersAndCards();
+        }
+
+        // Vykreslení aktuální karty
+        function renderCard() {
+            const card = filteredCards[currentCardIndex];
+            resetFlip();
+
+            setTimeout(() => {
+                cardTitle.innerHTML = card.title;
+                cardIdFront.textContent = `Okruh ${card.id}`;
+                cardIdBack.textContent = `Okruh ${card.id} - Detail`;
+                cardIndexIndicator.textContent = `Karta ${currentCardIndex + 1} z ${filteredCards.length}`;
+
+                // Sestavení odrážek na zadní stranu
+                let htmlContent = `<ul class="space-y-2.5 list-disc list-inside">`;
+                card.bullets.forEach(bullet => {
+                    if (bullet.startsWith("<div") || bullet.startsWith("•") || bullet.startsWith("<strong>")) {
+                        htmlContent += `<li class="pl-1 text-slate-700 dark:text-slate-200 list-none">${bullet}</li>`;
+                    } else {
+                        htmlContent += `<li class="pl-1 text-slate-700 dark:text-slate-200">${bullet}</li>`;
+                    }
+                });
+                htmlContent += `</ul>`;
+                cardContent.innerHTML = htmlContent;
+
+                // Nastavení ikon záložek podle toho, zda je naučená
+                const isMastered = masteredCards.includes(card.id);
+                updateBookmarkIcons(isMastered);
+
+            }, 150); // Mírné zpoždění pro plynulý přechod při otočení zpět
+        }
+
+        // Prázdný stav, pokud filtr nic nenajde
+        function renderEmptyState() {
+            resetFlip();
+            cardTitle.innerHTML = `<span class="text-slate-400 font-normal text-lg block mb-2">Žádné odpovídající karty</span>Zkus změnit hledaný výraz nebo filtr.`;
+            cardContent.innerHTML = `<p class="text-center text-slate-400 my-8">Zde nic není. Přepni filtr nebo vyčisti vyhledávací pole.</p>`;
+            cardIdFront.textContent = "Prázdné";
+            cardIdBack.textContent = "Prázdné";
+            cardIndexIndicator.textContent = "Karty: 0 z 0";
+            updateBookmarkIcons(false);
+        }
+
+        // Aktualizace stavu ikon u aktuální karty
+        function updateBookmarkIcons(isMastered) {
+            const iconFront = document.getElementById('bookmark-icon-front');
+            const iconBack = document.getElementById('bookmark-icon-back');
+            
+            if (isMastered) {
+                iconFront.setAttribute('data-lucide', 'check-circle-2');
+                iconFront.className = "w-6 h-6 text-emerald-500 fill-emerald-50 dark:fill-emerald-950/20";
+                iconBack.setAttribute('data-lucide', 'check-circle-2');
+                iconBack.className = "w-6 h-6 text-emerald-500 fill-emerald-50 dark:fill-emerald-950/20";
+                masterActionText.textContent = "Umím (odškrtnout)";
+                btnMasterAction.className = "py-3 px-6 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 flex items-center gap-2 font-semibold transition";
+            } else {
+                iconFront.setAttribute('data-lucide', 'circle');
+                iconFront.className = "w-6 h-6 text-slate-300 dark:text-slate-600";
+                iconBack.setAttribute('data-lucide', 'circle');
+                iconBack.className = "w-6 h-6 text-slate-300 dark:text-slate-600";
+                masterActionText.textContent = "Označit jako umím";
+                btnMasterAction.className = "py-3 px-6 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-900/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 flex items-center gap-2 font-semibold transition";
+            }
+            lucide.createIcons();
+        }
+
+        // Navigační funkce
+        function showNextCard() {
+            if (filteredCards.length <= 1) return;
+            currentCardIndex = (currentCardIndex + 1) % filteredCards.length;
+            renderCard();
+        }
+
+        // Tlačítko předchozí
+        function showPrevCard() {
+            if (filteredCards.length <= 1) return;
+            currentCardIndex = (currentCardIndex - 1 + filteredCards.length) % filteredCards.length;
+            renderCard();
+        }
+
+        function showRandomCard() {
+            if (filteredCards.length <= 1) return;
+            let randomIndex;
+            do {
+                randomIndex = Math.floor(Math.random() * filteredCards.length);
+            } while (randomIndex === currentCardIndex);
+            
+            currentCardIndex = randomIndex;
+            renderCard();
+        }
+
+        // Označení karty jako naučené / zapomenuté
+        function toggleMasteredCurrent() {
+            if (filteredCards.length === 0) return;
+            const currentCard = filteredCards[currentCardIndex];
+            const index = masteredCards.indexOf(currentCard.id);
+
+            if (index > -1) {
+                // Odstranit z naučených
+                masteredCards.splice(index, 1);
+            } else {
+                // Přidat do naučených
+                masteredCards.push(currentCard.id);
+                
+                // Pokud uživatel označil poslední kartu a splnil vše
+                if (masteredCards.length === flashcardsData.length) {
+                    showCongrats();
+                }
+            }
+
+            localStorage.setItem('masteredCards_iot', JSON.stringify(masteredCards));
+            updateFiltersAndCards();
+        }
+
+        // Zobrazení gratulace při 100% pokroku
+        function showCongrats() {
+            congratsModal.classList.remove('hidden');
+        }
+
+        // Reset pokroku
+        function resetProgress() {
+            if (confirm("Opravdu chceš resetovat svůj pokrok a začít se učit znovu od začátku?")) {
+                masteredCards = [];
+                localStorage.removeItem('masteredCards_iot');
+                updateFiltersAndCards();
+            }
+        }
+
+        // Aktualizace statistik
+        function updateStats() {
+            masteredCountEl.textContent = masteredCards.length;
+            totalCountEl.textContent = flashcardsData.length;
+        }
+
+        // Vykreslení rychlého seznamu všech karet na konci stránky
+        function renderQuickList() {
+            quickList.innerHTML = '';
+            flashcardsData.forEach((card, index) => {
+                const isMastered = masteredCards.includes(card.id);
+                const isCurrent = filteredCards[currentCardIndex] && filteredCards[currentCardIndex].id === card.id;
+                
+                const cardEl = document.createElement('div');
+                cardEl.className = `p-3 rounded-xl border text-sm font-medium cursor-pointer transition flex items-center justify-between gap-2 ${
+                    isCurrent 
+                    ? 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300' 
+                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750'
+                }`;
+
+                cardEl.innerHTML = `
+                    <div class="flex items-center gap-2 overflow-hidden">
+                        <span class="text-xs font-bold text-slate-400 dark:text-slate-500">#${card.id}</span>
+                        <span class="truncate block text-slate-700 dark:text-slate-200 ${isMastered ? 'line-through text-slate-400 dark:text-slate-500' : ''}">${card.title}</span>
+                    </div>
+                    <div>
+                        ${isMastered 
+                            ? '<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500 flex-shrink-0"></i>' 
+                            : '<i data-lucide="circle" class="w-4 h-4 text-slate-300 dark:text-slate-600 flex-shrink-0"></i>'}
+                    </div>
+                `;
+
+                cardEl.addEventListener('click', () => {
+                    // Najít tuto kartu ve filtrovaném seznamu, pokud existuje
+                    const targetIdx = filteredCards.findIndex(c => c.id === card.id);
+                    if (targetIdx > -1) {
+                        currentCardIndex = targetIdx;
+                        renderCard();
+                    } else {
+                        // Pokud není ve filtru, přepneme na "Všechny" a pak ji zobrazíme
+                        setFilter('all');
+                        const newTargetIdx = filteredCards.findIndex(c => c.id === card.id);
+                        currentCardIndex = newTargetIdx;
+                        renderCard();
+                    }
+                    window.scrollTo({ top: 150, behavior: 'smooth' });
+                });
+
+                quickList.appendChild(cardEl);
+            });
+            lucide.createIcons();
+        }
+
+        // Spuštění po načtení stránky
+        window.onload = function() {
+            init();
+        }
+    </script>
+</body>
+</html>
